@@ -1,0 +1,123 @@
+// Base d'aliments — valeurs pour 100 g
+// g = glucides nets (g) | p = protéines (g) | l = lipides (g)
+// f = fibres (g) | K = potassium (mg) | M = magnésium (mg) | Na = sodium (mg) | Ca = calcium (mg)
+// Sources : Ciqual (ANSES) / USDA FoodData Central
+const FOODS = [
+  // ===== Œufs & produits laitiers =====
+  { n: "Œuf entier", c: "Œufs/Laitier", g: 1.1, p: 12.5, l: 11, f: 0, K: 126, M: 12, Na: 124, Ca: 53 },
+  { n: "Jaune d'œuf", c: "Œufs/Laitier", g: 3.6, p: 16, l: 27, f: 0, K: 109, M: 5, Na: 48, Ca: 129 },
+  { n: "Beurre doux", c: "Œufs/Laitier", g: 0.6, p: 0.9, l: 82, f: 0, K: 24, M: 2, Na: 11, Ca: 24 },
+  { n: "Crème entière 30%", c: "Œufs/Laitier", g: 3, p: 2.4, l: 30, f: 0, K: 89, M: 8, Na: 37, Ca: 64 },
+  { n: "Yaourt grec entier", c: "Œufs/Laitier", g: 4, p: 9, l: 5, f: 0, K: 141, M: 11, Na: 36, Ca: 100 },
+  { n: "Fromage blanc 40%", c: "Œufs/Laitier", g: 3.5, p: 7.5, l: 8, f: 0, K: 110, M: 11, Na: 45, Ca: 100 },
+  { n: "Comté", c: "Œufs/Laitier", g: 0, p: 27, l: 34, f: 0, K: 98, M: 37, Na: 560, Ca: 909 },
+  { n: "Emmental", c: "Œufs/Laitier", g: 0, p: 28, l: 28, f: 0, K: 96, M: 32, Na: 280, Ca: 1011 },
+  { n: "Mozzarella", c: "Œufs/Laitier", g: 1, p: 22, l: 22, f: 0, K: 76, M: 20, Na: 627, Ca: 505 },
+  { n: "Chèvre frais", c: "Œufs/Laitier", g: 1, p: 18, l: 22, f: 0, K: 119, M: 16, Na: 415, Ca: 140 },
+  { n: "Roquefort", c: "Œufs/Laitier", g: 0.5, p: 19, l: 33, f: 0, K: 91, M: 30, Na: 1670, Ca: 662 },
+  { n: "Parmesan", c: "Œufs/Laitier", g: 0, p: 36, l: 29, f: 0, K: 125, M: 44, Na: 1602, Ca: 1184 },
+  { n: "Feta", c: "Œufs/Laitier", g: 1.5, p: 14, l: 21, f: 0, K: 62, M: 19, Na: 1116, Ca: 493 },
+
+  // ===== Viandes =====
+  { n: "Poulet (blanc, cuit)", c: "Viandes", g: 0, p: 31, l: 3.6, f: 0, K: 256, M: 29, Na: 82, Ca: 15 },
+  { n: "Poulet (cuisse, cuit)", c: "Viandes", g: 0, p: 27, l: 11, f: 0, K: 240, M: 23, Na: 87, Ca: 12 },
+  { n: "Bœuf haché 15%", c: "Viandes", g: 0, p: 21, l: 15, f: 0, K: 270, M: 18, Na: 66, Ca: 18 },
+  { n: "Bœuf haché 5%", c: "Viandes", g: 0, p: 22, l: 5, f: 0, K: 318, M: 22, Na: 66, Ca: 12 },
+  { n: "Entrecôte de bœuf", c: "Viandes", g: 0, p: 26, l: 18, f: 0, K: 318, M: 22, Na: 56, Ca: 8 },
+  { n: "Porc (filet)", c: "Viandes", g: 0, p: 22, l: 5, f: 0, K: 423, M: 27, Na: 51, Ca: 7 },
+  { n: "Côte de porc", c: "Viandes", g: 0, p: 24, l: 15, f: 0, K: 360, M: 22, Na: 62, Ca: 14 },
+  { n: "Agneau", c: "Viandes", g: 0, p: 25, l: 21, f: 0, K: 310, M: 23, Na: 72, Ca: 17 },
+  { n: "Canard (magret)", c: "Viandes", g: 0, p: 19, l: 16, f: 0, K: 271, M: 18, Na: 63, Ca: 8 },
+  { n: "Jambon blanc", c: "Viandes", g: 1, p: 21, l: 4, f: 0, K: 350, M: 22, Na: 920, Ca: 8 },
+  { n: "Jambon cru (Bayonne)", c: "Viandes", g: 0, p: 28, l: 12, f: 0, K: 487, M: 26, Na: 2300, Ca: 11 },
+  { n: "Lardons fumés", c: "Viandes", g: 0.5, p: 14, l: 30, f: 0, K: 200, M: 12, Na: 1400, Ca: 11 },
+  { n: "Saucisse de Toulouse", c: "Viandes", g: 1, p: 14, l: 25, f: 0, K: 230, M: 15, Na: 800, Ca: 14 },
+  { n: "Foie de veau", c: "Viandes", g: 3, p: 21, l: 5, f: 0, K: 364, M: 19, Na: 86, Ca: 6 },
+
+  // ===== Poissons & fruits de mer =====
+  { n: "Saumon frais", c: "Poissons", g: 0, p: 20, l: 13, f: 0, K: 363, M: 29, Na: 44, Ca: 12 },
+  { n: "Saumon fumé", c: "Poissons", g: 0, p: 25, l: 9, f: 0, K: 420, M: 18, Na: 1880, Ca: 11 },
+  { n: "Thon frais", c: "Poissons", g: 0, p: 24, l: 5, f: 0, K: 444, M: 50, Na: 39, Ca: 8 },
+  { n: "Thon en boîte (huile)", c: "Poissons", g: 0, p: 27, l: 10, f: 0, K: 207, M: 31, Na: 354, Ca: 11 },
+  { n: "Thon en boîte (naturel)", c: "Poissons", g: 0, p: 26, l: 1, f: 0, K: 237, M: 27, Na: 337, Ca: 11 },
+  { n: "Sardines à l'huile", c: "Poissons", g: 0, p: 25, l: 14, f: 0, K: 397, M: 39, Na: 505, Ca: 382 },
+  { n: "Maquereau", c: "Poissons", g: 0, p: 19, l: 14, f: 0, K: 314, M: 76, Na: 90, Ca: 12 },
+  { n: "Hareng fumé", c: "Poissons", g: 0, p: 20, l: 16, f: 0, K: 351, M: 41, Na: 870, Ca: 51 },
+  { n: "Cabillaud", c: "Poissons", g: 0, p: 18, l: 0.7, f: 0, K: 413, M: 32, Na: 78, Ca: 16 },
+  { n: "Bar / Loup", c: "Poissons", g: 0, p: 20, l: 4, f: 0, K: 280, M: 30, Na: 70, Ca: 20 },
+  { n: "Crevettes cuites", c: "Poissons", g: 0, p: 24, l: 1, f: 0, K: 259, M: 39, Na: 224, Ca: 70 },
+  { n: "Saint-Jacques", c: "Poissons", g: 3, p: 17, l: 1, f: 0, K: 314, M: 37, Na: 333, Ca: 24 },
+  { n: "Moules cuites", c: "Poissons", g: 4, p: 18, l: 4, f: 0, K: 268, M: 37, Na: 369, Ca: 33 },
+  { n: "Anchois à l'huile", c: "Poissons", g: 0, p: 29, l: 10, f: 0, K: 544, M: 69, Na: 3668, Ca: 232 },
+
+  // ===== Légumes (céto-friendly) =====
+  { n: "Avocat", c: "Légumes", g: 1.8, p: 2, l: 15, f: 6.7, K: 485, M: 29, Na: 7, Ca: 12 },
+  { n: "Épinards cuits", c: "Légumes", g: 1.4, p: 3, l: 0.3, f: 2.4, K: 466, M: 87, Na: 70, Ca: 136 },
+  { n: "Épinards crus", c: "Légumes", g: 1.4, p: 2.9, l: 0.4, f: 2.2, K: 558, M: 79, Na: 79, Ca: 99 },
+  { n: "Brocoli cuit", c: "Légumes", g: 2, p: 2.4, l: 0.4, f: 2.6, K: 293, M: 21, Na: 33, Ca: 40 },
+  { n: "Chou-fleur cuit", c: "Légumes", g: 2, p: 1.8, l: 0.3, f: 2.3, K: 142, M: 9, Na: 15, Ca: 17 },
+  { n: "Courgette", c: "Légumes", g: 2.1, p: 1.2, l: 0.3, f: 1.1, K: 261, M: 18, Na: 8, Ca: 16 },
+  { n: "Concombre", c: "Légumes", g: 2.2, p: 0.7, l: 0.1, f: 0.5, K: 147, M: 13, Na: 2, Ca: 16 },
+  { n: "Salade verte", c: "Légumes", g: 1.5, p: 1.4, l: 0.2, f: 1.3, K: 194, M: 14, Na: 28, Ca: 36 },
+  { n: "Roquette", c: "Légumes", g: 2, p: 2.6, l: 0.7, f: 1.6, K: 369, M: 47, Na: 27, Ca: 160 },
+  { n: "Tomate", c: "Légumes", g: 3, p: 0.9, l: 0.2, f: 1.2, K: 237, M: 11, Na: 5, Ca: 10 },
+  { n: "Poivron rouge", c: "Légumes", g: 4, p: 1, l: 0.3, f: 2.1, K: 211, M: 12, Na: 4, Ca: 7 },
+  { n: "Aubergine cuite", c: "Légumes", g: 3, p: 0.8, l: 0.2, f: 2.5, K: 123, M: 11, Na: 1, Ca: 6 },
+  { n: "Champignons de Paris", c: "Légumes", g: 1, p: 3, l: 0.3, f: 1, K: 318, M: 9, Na: 5, Ca: 3 },
+  { n: "Chou kale", c: "Légumes", g: 3.6, p: 4.3, l: 0.9, f: 4.1, K: 348, M: 33, Na: 53, Ca: 254 },
+  { n: "Chou blanc", c: "Légumes", g: 3, p: 1.3, l: 0.1, f: 2.5, K: 170, M: 12, Na: 18, Ca: 40 },
+  { n: "Endive", c: "Légumes", g: 1, p: 1, l: 0.1, f: 3.1, K: 211, M: 13, Na: 22, Ca: 19 },
+  { n: "Asperges cuites", c: "Légumes", g: 2, p: 2.4, l: 0.2, f: 2, K: 224, M: 14, Na: 14, Ca: 24 },
+  { n: "Haricots verts cuits", c: "Légumes", g: 4, p: 1.8, l: 0.3, f: 3.4, K: 209, M: 18, Na: 5, Ca: 55 },
+  { n: "Olives noires", c: "Légumes", g: 1, p: 0.8, l: 16, f: 3.2, K: 8, M: 4, Na: 735, Ca: 88 },
+  { n: "Olives vertes", c: "Légumes", g: 1, p: 1, l: 15, f: 3.3, K: 42, M: 11, Na: 1556, Ca: 52 },
+  { n: "Ail (1 gousse ≈ 3g)", c: "Légumes", g: 30, p: 6, l: 0.5, f: 2.1, K: 401, M: 25, Na: 17, Ca: 181 },
+  { n: "Oignon", c: "Légumes", g: 7, p: 1.1, l: 0.1, f: 1.7, K: 146, M: 10, Na: 4, Ca: 23 },
+
+  // ===== Oléagineux & graines =====
+  { n: "Amandes", c: "Oléagineux", g: 7, p: 21, l: 50, f: 12.5, K: 733, M: 270, Na: 1, Ca: 264 },
+  { n: "Noix", c: "Oléagineux", g: 7, p: 15, l: 65, f: 6.7, K: 441, M: 158, Na: 2, Ca: 98 },
+  { n: "Noix de pécan", c: "Oléagineux", g: 4, p: 9, l: 72, f: 9.6, K: 410, M: 121, Na: 0, Ca: 70 },
+  { n: "Noisettes", c: "Oléagineux", g: 7, p: 15, l: 61, f: 10, K: 680, M: 163, Na: 0, Ca: 114 },
+  { n: "Noix de macadamia", c: "Oléagineux", g: 5, p: 8, l: 76, f: 8.6, K: 368, M: 130, Na: 5, Ca: 85 },
+  { n: "Noix du Brésil", c: "Oléagineux", g: 4, p: 14, l: 67, f: 8, K: 659, M: 376, Na: 3, Ca: 160 },
+  { n: "Pistaches", c: "Oléagineux", g: 18, p: 20, l: 45, f: 10.6, K: 1025, M: 121, Na: 1, Ca: 105 },
+  { n: "Graines de chia", c: "Oléagineux", g: 2, p: 17, l: 31, f: 34, K: 407, M: 335, Na: 16, Ca: 631 },
+  { n: "Graines de lin", c: "Oléagineux", g: 1.5, p: 18, l: 42, f: 27, K: 813, M: 392, Na: 30, Ca: 255 },
+  { n: "Graines de courge", c: "Oléagineux", g: 4, p: 30, l: 49, f: 6, K: 809, M: 592, Na: 7, Ca: 46 },
+  { n: "Beurre d'amande", c: "Oléagineux", g: 10, p: 21, l: 55, f: 10, K: 748, M: 279, Na: 6, Ca: 270 },
+  { n: "Beurre de cacahuète (sans sucre)", c: "Oléagineux", g: 10, p: 25, l: 50, f: 6, K: 649, M: 168, Na: 17, Ca: 43 },
+
+  // ===== Huiles & graisses =====
+  { n: "Huile d'olive", c: "Huiles", g: 0, p: 0, l: 100, f: 0, K: 0, M: 0, Na: 0, Ca: 0 },
+  { n: "Huile de coco", c: "Huiles", g: 0, p: 0, l: 100, f: 0, K: 0, M: 0, Na: 0, Ca: 0 },
+  { n: "Huile MCT", c: "Huiles", g: 0, p: 0, l: 100, f: 0, K: 0, M: 0, Na: 0, Ca: 0 },
+  { n: "Huile de colza", c: "Huiles", g: 0, p: 0, l: 100, f: 0, K: 0, M: 0, Na: 0, Ca: 0 },
+  { n: "Huile de noix", c: "Huiles", g: 0, p: 0, l: 100, f: 0, K: 0, M: 0, Na: 0, Ca: 0 },
+  { n: "Ghee", c: "Huiles", g: 0, p: 0, l: 99, f: 0, K: 0, M: 0, Na: 0, Ca: 4 },
+  { n: "Saindoux", c: "Huiles", g: 0, p: 0, l: 100, f: 0, K: 0, M: 0, Na: 0, Ca: 0 },
+
+  // ===== Fruits céto-compatibles =====
+  { n: "Framboises", c: "Fruits", g: 5, p: 1.2, l: 0.7, f: 6.5, K: 151, M: 22, Na: 1, Ca: 25 },
+  { n: "Mûres", c: "Fruits", g: 5, p: 1.4, l: 0.5, f: 5.3, K: 162, M: 20, Na: 1, Ca: 29 },
+  { n: "Fraises", c: "Fruits", g: 6, p: 0.7, l: 0.3, f: 2, K: 153, M: 13, Na: 1, Ca: 16 },
+  { n: "Myrtilles", c: "Fruits", g: 11, p: 0.7, l: 0.3, f: 2.4, K: 77, M: 6, Na: 1, Ca: 6 },
+  { n: "Citron (jus)", c: "Fruits", g: 6, p: 0.4, l: 0.2, f: 0.3, K: 103, M: 6, Na: 2, Ca: 6 },
+  { n: "Noix de coco (chair)", c: "Fruits", g: 6, p: 3.3, l: 33, f: 9, K: 356, M: 32, Na: 20, Ca: 14 },
+
+  // ===== Boissons =====
+  { n: "Café noir (1 tasse)", c: "Boissons", g: 0, p: 0, l: 0, f: 0, K: 49, M: 3, Na: 2, Ca: 2 },
+  { n: "Thé (1 tasse)", c: "Boissons", g: 0, p: 0, l: 0, f: 0, K: 21, M: 1, Na: 3, Ca: 0 },
+  { n: "Eau gazeuse", c: "Boissons", g: 0, p: 0, l: 0, f: 0, K: 1, M: 1, Na: 20, Ca: 10 },
+  { n: "Vin rouge sec (1 verre 150ml)", c: "Boissons", g: 2.7, p: 0.1, l: 0, f: 0, K: 127, M: 12, Na: 4, Ca: 8 },
+  { n: "Vin blanc sec (1 verre 150ml)", c: "Boissons", g: 1, p: 0.1, l: 0, f: 0, K: 80, M: 9, Na: 5, Ca: 9 },
+  { n: "Bouillon de bœuf", c: "Boissons", g: 0.5, p: 1, l: 0.5, f: 0, K: 130, M: 3, Na: 880, Ca: 12 },
+
+  // ===== Hors céto (pour info) =====
+  { n: "Pain blanc ⚠️", c: "Hors céto", g: 49, p: 8, l: 1, f: 2.7, K: 100, M: 23, Na: 490, Ca: 24 },
+  { n: "Pâtes cuites ⚠️", c: "Hors céto", g: 25, p: 5, l: 1, f: 1.8, K: 44, M: 18, Na: 1, Ca: 7 },
+  { n: "Riz blanc cuit ⚠️", c: "Hors céto", g: 28, p: 2.7, l: 0.3, f: 0.4, K: 35, M: 12, Na: 1, Ca: 10 },
+  { n: "Pomme de terre cuite ⚠️", c: "Hors céto", g: 17, p: 2, l: 0.1, f: 1.8, K: 379, M: 22, Na: 4, Ca: 7 },
+  { n: "Banane ⚠️", c: "Hors céto", g: 20, p: 1.1, l: 0.3, f: 2.6, K: 358, M: 27, Na: 1, Ca: 5 },
+  { n: "Pomme ⚠️", c: "Hors céto", g: 12, p: 0.3, l: 0.2, f: 2.4, K: 107, M: 5, Na: 1, Ca: 6 },
+];

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0f1419">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Céto">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <title>Céto Tracker</title>
+</head>
+<body>
+<div id="app">
+
+  <header class="header">
+    <h1>Céto Tracker</h1>
+    <div class="date-nav">
+      <button class="icon-btn" id="prevDay" aria-label="Jour précédent">‹</button>
+      <span id="dateLabel">Aujourd'hui</span>
+      <button class="icon-btn" id="nextDay" aria-label="Jour suivant">›</button>
+      <button class="icon-btn" id="openSettings" aria-label="Réglages">⚙</button>
+    </div>
+  </header>
+
+  <!-- Dashboard macros -->
+  <section class="dash">
+    <div class="kcal-row">
+      <div><span class="big" id="kcalNow">0</span> <span class="target">/ <span id="kcalTarget">0</span> kcal</span></div>
+      <div class="target" id="kcalPct">0%</div>
+    </div>
+    <div class="macro">
+      <div class="macro-head">
+        <span class="label" style="color:var(--carb)">Glucides nets</span>
+        <span class="vals"><span id="carbNow">0</span> / <span id="carbTarget">0</span> g</span>
+      </div>
+      <div class="bar"><div class="bar-fill carb" id="carbBar" style="width:0%"></div></div>
+    </div>
+    <div class="macro">
+      <div class="macro-head">
+        <span class="label" style="color:var(--prot)">Protéines</span>
+        <span class="vals"><span id="protNow">0</span> / <span id="protTarget">0</span> g</span>
+      </div>
+      <div class="bar"><div class="bar-fill prot" id="protBar" style="width:0%"></div></div>
+    </div>
+    <div class="macro">
+      <div class="macro-head">
+        <span class="label" style="color:var(--fat)">Lipides</span>
+        <span class="vals"><span id="fatNow">0</span> / <span id="fatTarget">0</span> g</span>
+      </div>
+      <div class="bar"><div class="bar-fill fat" id="fatBar" style="width:0%"></div></div>
+    </div>
+    <div class="warn-banner" id="carbWarn">⚠️ Plafond glucides dépassé — risque de sortir de cétose.</div>
+  </section>
+
+  <!-- Micronutriments -->
+  <section class="dash">
+    <h3 class="section-title">Micronutriments <span class="section-sub">essentiels en céto</span></h3>
+    <div class="micro" data-key="K">
+      <div class="macro-head"><span class="label">🥑 Potassium</span><span class="vals"><span class="now">0</span> / <span class="tgt">3500</span> mg</span></div>
+      <div class="bar"><div class="bar-fill micro-bar" style="width:0%"></div></div>
+    </div>
+    <div class="micro" data-key="M">
+      <div class="macro-head"><span class="label">🌰 Magnésium</span><span class="vals"><span class="now">0</span> / <span class="tgt">400</span> mg</span></div>
+      <div class="bar"><div class="bar-fill micro-bar" style="width:0%"></div></div>
+    </div>
+    <div class="micro" data-key="Na">
+      <div class="macro-head"><span class="label">🧂 Sodium</span><span class="vals"><span class="now">0</span> / <span class="tgt">4000</span> mg</span></div>
+      <div class="bar"><div class="bar-fill micro-bar" style="width:0%"></div></div>
+    </div>
+    <div class="micro" data-key="Ca">
+      <div class="macro-head"><span class="label">🧀 Calcium</span><span class="vals"><span class="now">0</span> / <span class="tgt">1000</span> mg</span></div>
+      <div class="bar"><div class="bar-fill micro-bar" style="width:0%"></div></div>
+    </div>
+    <div class="micro" data-key="f">
+      <div class="macro-head"><span class="label">🌿 Fibres</span><span class="vals"><span class="now">0</span> / <span class="tgt">25</span> g</span></div>
+      <div class="bar"><div class="bar-fill micro-bar" style="width:0%"></div></div>
+    </div>
+    <div class="micro" data-key="Fe">
+      <div class="macro-head"><span class="label">🩸 Fer</span><span class="vals"><span class="now">0</span> / <span class="tgt">8</span> mg</span></div>
+      <div class="bar"><div class="bar-fill micro-bar" style="width:0%"></div></div>
+    </div>
+    <div class="micro" data-key="Zn">
+      <div class="macro-head"><span class="label">⚡ Zinc</span><span class="vals"><span class="now">0</span> / <span class="tgt">11</span> mg</span></div>
+      <div class="bar"><div class="bar-fill micro-bar" style="width:0%"></div></div>
+    </div>
+    <div class="micro" data-key="VD">
+      <div class="macro-head"><span class="label">☀️ Vitamine D</span><span class="vals"><span class="now">0</span> / <span class="tgt">15</span> µg</span></div>
+      <div class="bar"><div class="bar-fill micro-bar" style="width:0%"></div></div>
+    </div>
+    <div class="micro" data-key="w3">
+      <div class="macro-head"><span class="label">🐟 Oméga-3</span><span class="vals"><span class="now">0.0</span> / <span class="tgt">1.6</span> g</span></div>
+      <div class="bar"><div class="bar-fill micro-bar" style="width:0%"></div></div>
+    </div>
+    <div class="tip" id="microTip">💡 En céto, surveille surtout K + Mg + Na : leur déficit cause crampes, fatigue et "keto flu".<br>💊 Vit D : la peau en synthétise via le soleil — l'apport alimentaire seul est rarement suffisant.</div>
+  </section>
+
+  <!-- Créatine -->
+  <section class="creatine-card">
+    <div class="creatine-info">
+      <div class="ct-title">💪 Créatine — 6 g</div>
+      <div class="ct-sub">Quotidien, indépendant des repas, grand verre d'eau</div>
+      <div class="streak" id="streakLine"></div>
+    </div>
+    <button class="creatine-btn" id="creatineBtn">Pas prise</button>
+  </section>
+
+  <!-- Repas -->
+  <section id="meals"></section>
+
+</div>
+
+<!-- Modal: Ajouter aliment -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <button class="modal-close" id="closeAdd">×</button>
+    <h2 id="addTitle">Ajouter un aliment</h2>
+    <div class="tabs">
+      <button class="tab active" data-tab="search">Favoris</button>
+      <button class="tab" data-tab="ciqual">Ciqual</button>
+      <button class="tab" data-tab="off">OFF</button>
+      <button class="tab" data-tab="custom">Libre</button>
+    </div>
+
+    <!-- Tab recherche locale -->
+    <div id="tabSearch">
+      <input type="search" class="search-input" id="searchInput" placeholder="Rechercher (ex: avocat, saumon…)" autocomplete="off">
+      <div class="food-list" id="foodList"></div>
+    </div>
+
+    <!-- Tab Ciqual (base ANSES 3484 aliments) -->
+    <div id="tabCiqual" style="display:none">
+      <input type="search" class="search-input" id="ciqualSearchInput" placeholder="Rechercher dans Ciqual (3484 aliments FR)…" autocomplete="off">
+      <div class="off-status" id="ciqualStatus"></div>
+      <div class="food-list" id="ciqualList"></div>
+    </div>
+
+    <!-- Tab OpenFoodFacts -->
+    <div id="tabOff" style="display:none">
+      <input type="search" class="search-input" id="offSearchInput" placeholder="Nom du produit (ex: yaourt grec…)" autocomplete="off">
+      <div class="field" style="margin-top:8px">
+        <label>Ou code-barres</label>
+        <input class="input" type="text" inputmode="numeric" id="offBarcode" placeholder="ex: 3017620422003">
+      </div>
+      <button class="btn-secondary" id="offSearchBtn" style="margin-top:8px">🔍 Chercher dans OpenFoodFacts</button>
+      <div class="off-status" id="offStatus"></div>
+      <div class="food-list" id="offList"></div>
+    </div>
+
+    <!-- Tab custom -->
+    <div id="tabCustom" style="display:none">
+      <div class="field"><label>Nom</label><input class="input" id="cName" placeholder="ex: Mon plat maison"></div>
+      <div class="field-row">
+        <div class="field"><label>Glucides nets /100g</label><input class="input" type="number" inputmode="decimal" id="cG" placeholder="0"></div>
+        <div class="field"><label>Protéines /100g</label><input class="input" type="number" inputmode="decimal" id="cP" placeholder="0"></div>
+        <div class="field"><label>Lipides /100g</label><input class="input" type="number" inputmode="decimal" id="cL" placeholder="0"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Fibres /100g (opt.)</label><input class="input" type="number" inputmode="decimal" id="cF" placeholder="0"></div>
+        <div class="field"><label>Potassium mg (opt.)</label><input class="input" type="number" inputmode="decimal" id="cK" placeholder="0"></div>
+        <div class="field"><label>Magnésium mg (opt.)</label><input class="input" type="number" inputmode="decimal" id="cM" placeholder="0"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Sodium mg (opt.)</label><input class="input" type="number" inputmode="decimal" id="cNa" placeholder="0"></div>
+        <div class="field"><label>Calcium mg (opt.)</label><input class="input" type="number" inputmode="decimal" id="cCa" placeholder="0"></div>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="cSave" checked>
+        <span>💾 Enregistrer dans <strong>mes aliments</strong> pour réutilisation</span>
+      </label>
+    </div>
+
+    <!-- Quantité (commun aux deux onglets, affiché après sélection) -->
+    <div id="qtyBlock" style="display:none; margin-top:14px">
+      <div class="field"><label>Quantité (g)</label><input class="input" type="number" inputmode="decimal" id="qty" value="100"></div>
+      <div class="preview-box" id="preview"></div>
+      <button class="btn-primary" id="confirmAdd">Ajouter au repas</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Réglages -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <button class="modal-close" id="closeSettings">×</button>
+    <h2>Réglages</h2>
+
+    <h3 style="font-size:14px;margin:12px 0 6px">Profil macro</h3>
+    <div class="profile-pick" id="profilePick"></div>
+    <div class="tip" id="profileTip"></div>
+
+    <h3 style="font-size:14px;margin:14px 0 6px">Mon profil</h3>
+    <div class="field-row">
+      <div class="field"><label>Poids (kg)</label><input class="input" type="number" inputmode="decimal" id="sWeight"></div>
+      <div class="field"><label>Taille (cm)</label><input class="input" type="number" inputmode="decimal" id="sHeight"></div>
+      <div class="field"><label>Âge</label><input class="input" type="number" inputmode="numeric" id="sAge"></div>
+    </div>
+    <div class="field" style="margin-top:8px">
+      <label>Facteur d'activité</label>
+      <select class="input" id="sActivity">
+        <option value="1.2">Sédentaire (1.2)</option>
+        <option value="1.375">Léger (1.375)</option>
+        <option value="1.55" selected>Modéré 3-5x/sem (1.55)</option>
+        <option value="1.725">Intense 6-7x/sem (1.725)</option>
+        <option value="1.9">Très intense (1.9)</option>
+      </select>
+    </div>
+    <button class="btn-secondary" id="recalcBtn">Recalculer mes besoins</button>
+
+    <h3 style="font-size:14px;margin:14px 0 6px">Données</h3>
+    <button class="btn-secondary" id="enrichBtn">🔄 Recalculer les micros (rétroactif)</button>
+    <div id="enrichResult" class="tip" style="display:none"></div>
+    <button class="btn-secondary" id="exportBtn">Exporter mes données (JSON)</button>
+    <button class="btn-secondary" id="resetDayBtn">Effacer le jour affiché</button>
+  </div>
+</div>
+
+<script src="foods.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
