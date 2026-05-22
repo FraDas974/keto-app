@@ -34,6 +34,8 @@ const defaultState = {
   targets: null,
   days: {},
   customFoods: [],
+  _settingsMod: 0,
+  sync: { enabled: false, token: null, gistId: null, lastPull: 0, lastError: null },
 };
 
 function computeTargets(user, profile) {
@@ -63,9 +65,10 @@ function load() {
       return s;
     }
     const parsed = JSON.parse(raw);
-    // S'assurer que les cibles micros sont présentes
     parsed.targets = computeTargets(parsed.user, parsed.profile);
     if (!parsed.customFoods) parsed.customFoods = [];
+    if (!parsed._settingsMod) parsed._settingsMod = 0;
+    if (!parsed.sync) parsed.sync = { enabled: false, token: null, gistId: null, lastPull: 0, lastError: null };
     return parsed;
   } catch (e) {
     const s = structuredClone(defaultState);
@@ -73,7 +76,20 @@ function load() {
     return s;
   }
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  schedulePush();
+}
+
+// Wrappers qui timestament avant d'écrire
+function saveDay() {
+  if (state.days[currentDate]) state.days[currentDate]._mod = Date.now();
+  save();
+}
+function saveSettings() {
+  state._settingsMod = Date.now();
+  save();
+}
 
 // Migration : enrichir les anciens repas avec les micros depuis la base FOODS (par nom)
 function enrichExistingMeals(force = false) {
@@ -115,6 +131,220 @@ function getDay(date) {
   }
   if (state.days[date].creatine === undefined) state.days[date].creatine = false;
   return state.days[date];
+}
+
+// ====== Synchronisation GitHub Gist ======
+const GIST_FILENAME = "keto-tracker-state.json";
+const GIST_DESCRIPTION = "Céto Tracker — sync state (auto)";
+let pushTimer = null;
+let lastPushedSnapshot = "";
+
+function syncEnabled() {
+  return state.sync && state.sync.enabled && state.sync.token;
+}
+
+function setSyncStatus(status, msg) {
+  const map = {
+    off:    { i: "○",  c: "off",   t: msg || "Désactivée" },
+    sync:   { i: "↻",  c: "sync",  t: msg || "Synchronisation…" },
+    ok:     { i: "✓",  c: "ok",    t: msg || "À jour" },
+    err:    { i: "!",  c: "err",   t: msg || "Erreur" },
+  };
+  const s = map[status] || map.off;
+  ["syncIcon", "syncIconBig"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = s.i;
+      el.className = "sync-icon " + s.c;
+    }
+  });
+  const text = document.getElementById("syncStatusText");
+  if (text) text.textContent = s.t;
+}
+
+function snapshotForSync() {
+  // Ne pas inclure le bloc "sync" dans la donnée poussée (sécurité)
+  const { sync, ...rest } = state;
+  return rest;
+}
+
+function schedulePush() {
+  if (!syncEnabled()) return;
+  const snap = JSON.stringify(snapshotForSync());
+  if (snap === lastPushedSnapshot) return;
+  clearTimeout(pushTimer);
+  setSyncStatus("sync", "Modif → sync dans 2s…");
+  pushTimer = setTimeout(() => runPush(), 2000);
+}
+
+async function findOrCreateGist() {
+  // Cherche un gist existant avec notre description
+  const r = await fetch("https://api.github.com/gists?per_page=100", {
+    headers: { Authorization: `token ${state.sync.token}`, Accept: "application/vnd.github+json" }
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const gists = await r.json();
+  const existing = gists.find(g => g.description === GIST_DESCRIPTION && g.files && g.files[GIST_FILENAME]);
+  if (existing) return existing.id;
+  // Crée
+  const cr = await fetch("https://api.github.com/gists", {
+    method: "POST",
+    headers: {
+      Authorization: `token ${state.sync.token}`,
+      "Content-Type": "application/json",
+      Accept: "application/vnd.github+json",
+    },
+    body: JSON.stringify({
+      description: GIST_DESCRIPTION,
+      public: false,
+      files: { [GIST_FILENAME]: { content: JSON.stringify(snapshotForSync(), null, 2) } }
+    })
+  });
+  if (!cr.ok) throw new Error("HTTP " + cr.status);
+  const created = await cr.json();
+  return created.id;
+}
+
+async function runPush() {
+  if (!syncEnabled()) return;
+  setSyncStatus("sync", "Envoi en cours…");
+  try {
+    if (!state.sync.gistId) {
+      state.sync.gistId = await findOrCreateGist();
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
+    const content = JSON.stringify(snapshotForSync(), null, 2);
+    const r = await fetch(`https://api.github.com/gists/${state.sync.gistId}`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `token ${state.sync.token}`,
+        "Content-Type": "application/json",
+        Accept: "application/vnd.github+json",
+      },
+      body: JSON.stringify({ files: { [GIST_FILENAME]: { content } } })
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    lastPushedSnapshot = JSON.stringify(snapshotForSync());
+    state.sync.lastError = null;
+    localStorage.setItem(KEY, JSON.stringify(state));
+    setSyncStatus("ok", "Synchronisé " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+  } catch (e) {
+    state.sync.lastError = String(e);
+    localStorage.setItem(KEY, JSON.stringify(state));
+    setSyncStatus("err", "Échec : " + e.message);
+  }
+}
+
+async function runPull(opts = { announce: true }) {
+  if (!syncEnabled()) return;
+  if (opts.announce) setSyncStatus("sync", "Récupération…");
+  try {
+    if (!state.sync.gistId) {
+      state.sync.gistId = await findOrCreateGist();
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
+    const r = await fetch(`https://api.github.com/gists/${state.sync.gistId}`, {
+      headers: { Authorization: `token ${state.sync.token}`, Accept: "application/vnd.github+json" }
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const gist = await r.json();
+    const file = gist.files && gist.files[GIST_FILENAME];
+    if (!file) {
+      setSyncStatus("ok", "Aucune donnée distante");
+      return;
+    }
+    const remote = JSON.parse(file.content);
+    const merged = mergeStates(snapshotForSync(), remote);
+    const before = JSON.stringify(snapshotForSync());
+    // Applique le merge dans state (sauf sync)
+    state.profile = merged.profile;
+    state.user = merged.user;
+    state.targets = merged.targets || computeTargets(state.user, state.profile);
+    state.days = merged.days;
+    state.customFoods = merged.customFoods;
+    state._settingsMod = merged._settingsMod;
+    state.sync.lastPull = Date.now();
+    state.sync.lastError = null;
+    localStorage.setItem(KEY, JSON.stringify(state));
+    lastPushedSnapshot = JSON.stringify(snapshotForSync());
+
+    const after = JSON.stringify(snapshotForSync());
+    if (after !== before) {
+      // Si le merge a changé l'état, on doit aussi pousser le merge pour propager
+      setSyncStatus("sync", "Fusion → renvoi…");
+      await runPush();
+    } else {
+      setSyncStatus("ok", "À jour " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+    }
+    render();
+  } catch (e) {
+    state.sync.lastError = String(e);
+    localStorage.setItem(KEY, JSON.stringify(state));
+    setSyncStatus("err", "Échec : " + e.message);
+  }
+}
+
+function mergeStates(local, remote) {
+  // Jours : prend la version la plus récente par jour
+  const merged = {};
+  const allDates = new Set([...Object.keys(local.days || {}), ...Object.keys(remote.days || {})]);
+  merged.days = {};
+  for (const d of allDates) {
+    const l = local.days && local.days[d];
+    const r = remote.days && remote.days[d];
+    if (!l) { merged.days[d] = r; continue; }
+    if (!r) { merged.days[d] = l; continue; }
+    const lm = l._mod || 0;
+    const rm = r._mod || 0;
+    merged.days[d] = (rm > lm) ? r : l;
+  }
+  // Réglages : prend le plus récent
+  const remoteWins = (remote._settingsMod || 0) > (local._settingsMod || 0);
+  const winner = remoteWins ? remote : local;
+  merged.profile = winner.profile || "keto";
+  merged.user = winner.user || local.user;
+  merged.targets = winner.targets || local.targets;
+  merged._settingsMod = winner._settingsMod || 0;
+  // customFoods : union par nom (insensible à la casse)
+  const byName = new Map();
+  for (const f of (local.customFoods || [])) byName.set(f.n.toLowerCase(), f);
+  for (const f of (remote.customFoods || [])) if (!byName.has(f.n.toLowerCase())) byName.set(f.n.toLowerCase(), f);
+  merged.customFoods = Array.from(byName.values());
+  return merged;
+}
+
+async function enableSync(token) {
+  state.sync.token = token.trim();
+  state.sync.enabled = true;
+  state.sync.lastError = null;
+  state.sync.gistId = null; // forcera findOrCreateGist
+  localStorage.setItem(KEY, JSON.stringify(state));
+  setSyncStatus("sync", "Initialisation…");
+  // Test : vérif token via /user
+  try {
+    const r = await fetch("https://api.github.com/user", {
+      headers: { Authorization: `token ${state.sync.token}`, Accept: "application/vnd.github+json" }
+    });
+    if (!r.ok) throw new Error("Token invalide (HTTP " + r.status + ")");
+    const user = await r.json();
+    console.log(`[Céto] Sync activée pour @${user.login}`);
+    // Pull initial qui fusionne et push
+    await runPull({ announce: true });
+    return true;
+  } catch (e) {
+    state.sync.enabled = false;
+    state.sync.token = null;
+    state.sync.lastError = String(e);
+    localStorage.setItem(KEY, JSON.stringify(state));
+    setSyncStatus("err", "Échec : " + e.message);
+    return false;
+  }
+}
+
+function disableSync() {
+  state.sync = { enabled: false, token: null, gistId: null, lastPull: 0, lastError: null };
+  localStorage.setItem(KEY, JSON.stringify(state));
+  setSyncStatus("off");
 }
 
 // ====== Navigation date ======
@@ -303,7 +533,7 @@ function renderMeals() {
         `;
         row.querySelector(".item-del").onclick = () => {
           items.splice(idx, 1);
-          save(); render();
+          saveDay(); render();
         };
         itemsBox.appendChild(row);
       });
@@ -389,7 +619,7 @@ function renderFoodList(query) {
       if (confirm(`Retirer "${f.n}" de tes aliments perso ?`)) {
         const realIdx = state.customFoods.indexOf(f);
         if (realIdx >= 0) state.customFoods.splice(realIdx, 1);
-        save();
+        saveSettings();
         renderFoodList(query);
       }
     };
@@ -489,6 +719,7 @@ function confirmAdd() {
     // Sauver dans base perso si demandé
     if (customTabActive && document.getElementById("cSave").checked) {
       saveCustomFood({ n: name, g, p, l, f, K, M, Na, Ca });
+      state._settingsMod = Date.now();
     }
   }
 
@@ -496,7 +727,7 @@ function confirmAdd() {
   if (!qty || qty <= 0) { alert("Quantité invalide"); return; }
   const day = getDay(currentDate);
   day.meals[pendingMeal].push({ ...selectedFood, qty });
-  save();
+  saveDay();
   closeAddModal();
   render();
 }
@@ -713,7 +944,23 @@ function openSettings() {
   document.getElementById("sAge").value = state.user.age;
   document.getElementById("sActivity").value = state.user.activity;
   renderProfilePicker();
+  renderSyncSection();
   document.getElementById("settingsModal").classList.add("show");
+}
+
+function renderSyncSection() {
+  const enabled = syncEnabled();
+  document.getElementById("syncEnableBtn").style.display = enabled ? "none" : "";
+  document.getElementById("syncPullBtn").style.display = enabled ? "" : "none";
+  document.getElementById("syncDisableBtn").style.display = enabled ? "" : "none";
+  document.getElementById("syncTokenInput").style.display = enabled ? "none" : "";
+  // Met à jour l'icône large dans le modal en fonction de l'état header
+  const big = document.getElementById("syncIconBig");
+  const small = document.getElementById("syncIcon");
+  if (big && small) {
+    big.textContent = small.textContent;
+    big.className = "sync-icon " + (small.className.replace("sync-icon", "").trim() || "off");
+  }
 }
 function closeSettings() { document.getElementById("settingsModal").classList.remove("show"); }
 
@@ -728,7 +975,7 @@ function renderProfilePicker() {
     el.onclick = () => {
       state.profile = key;
       state.targets = computeTargets(state.user, state.profile);
-      save();
+      saveSettings();
       renderProfilePicker();
       render();
     };
@@ -743,7 +990,7 @@ function recalcTargets() {
   state.user.age = parseInt(document.getElementById("sAge").value, 10) || state.user.age;
   state.user.activity = parseFloat(document.getElementById("sActivity").value) || state.user.activity;
   state.targets = computeTargets(state.user, state.profile);
-  save();
+  saveSettings();
   render();
   closeSettings();
 }
@@ -762,7 +1009,7 @@ function resetDay() {
   if (!confirm("Effacer tous les aliments du jour affiché ?")) return;
   if (state.days[currentDate]) {
     state.days[currentDate].meals = { breakfast: [], lunch: [], snack: [], dinner: [] };
-    save();
+    saveDay();
     render();
   }
 }
@@ -787,6 +1034,40 @@ document.getElementById("enrichBtn").onclick = () => {
 };
 document.getElementById("exportBtn").onclick = exportData;
 document.getElementById("resetDayBtn").onclick = resetDay;
+
+// Sync handlers
+document.getElementById("syncEnableBtn").onclick = async () => {
+  const token = document.getElementById("syncTokenInput").value.trim();
+  if (!token) { alert("Colle d'abord ton token GitHub"); return; }
+  const btn = document.getElementById("syncEnableBtn");
+  btn.disabled = true;
+  btn.textContent = "Activation…";
+  const ok = await enableSync(token);
+  btn.disabled = false;
+  btn.textContent = "Activer la synchronisation";
+  if (ok) {
+    document.getElementById("syncTokenInput").value = "";
+    renderSyncSection();
+    alert("✓ Sync activée. Tes données sont sauvegardées dans un gist GitHub privé.");
+  } else {
+    alert("Échec : vérifie que le token a bien le scope « gist » et qu'il n'est pas expiré.");
+  }
+};
+document.getElementById("syncPullBtn").onclick = async () => {
+  await runPull({ announce: true });
+};
+document.getElementById("syncDisableBtn").onclick = () => {
+  if (!confirm("Désactiver la sync et oublier le token ? Le gist GitHub reste, tu peux le supprimer manuellement sur gist.github.com.")) return;
+  disableSync();
+  renderSyncSection();
+};
+document.getElementById("openSyncStatus").onclick = () => {
+  if (syncEnabled()) {
+    runPull({ announce: true });
+  } else {
+    openSettings();
+  }
+};
 document.getElementById("confirmAdd").onclick = confirmAdd;
 document.getElementById("searchInput").addEventListener("input", e => renderFoodList(e.target.value));
 document.getElementById("qty").addEventListener("input", updatePreview);
@@ -827,7 +1108,7 @@ document.getElementById("offBarcode").addEventListener("keydown", e => { if (e.k
 document.getElementById("creatineBtn").onclick = () => {
   const day = getDay(currentDate);
   day.creatine = !day.creatine;
-  save();
+  saveDay();
   render();
 };
 
@@ -844,6 +1125,14 @@ if ("serviceWorker" in navigator) {
 
 // Précharge Ciqual en arrière-plan (utile dès la 1ère recherche)
 setTimeout(() => loadCiqual(), 500);
+
+// Init sync : si activé, déclenche un pull au démarrage
+if (syncEnabled()) {
+  lastPushedSnapshot = JSON.stringify(snapshotForSync());
+  setTimeout(() => runPull({ announce: true }), 800);
+} else {
+  setTimeout(() => setSyncStatus("off"), 100);
+}
 
 // Migration silencieuse au chargement
 const migrated = enrichExistingMeals(false);

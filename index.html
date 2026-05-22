@@ -22,6 +22,7 @@
       <button class="icon-btn" id="prevDay" aria-label="Jour précédent">‹</button>
       <span id="dateLabel">Aujourd'hui</span>
       <button class="icon-btn" id="nextDay" aria-label="Jour suivant">›</button>
+      <button class="icon-btn sync-btn" id="openSyncStatus" aria-label="Sync"><span id="syncIcon" class="sync-icon off">○</span></button>
       <button class="icon-btn" id="openSettings" aria-label="Réglages">⚙</button>
     </div>
   </header>
@@ -209,6 +210,27 @@
       </select>
     </div>
     <button class="btn-secondary" id="recalcBtn">Recalculer mes besoins</button>
+
+    <h3 style="font-size:14px;margin:14px 0 6px">Synchronisation entre appareils</h3>
+    <div class="sync-row">
+      <span id="syncIconBig" class="sync-icon off">○</span>
+      <span id="syncStatusText">Désactivée</span>
+    </div>
+    <details class="sync-help">
+      <summary>Comment activer la sync ?</summary>
+      <ol class="sync-steps">
+        <li>Ouvre <a href="https://github.com/settings/tokens/new?scopes=gist&description=C%C3%A9to%20Tracker%20sync" target="_blank" rel="noopener">cette page GitHub</a> (le scope <code>gist</code> est déjà pré-coché)</li>
+        <li>Choisis une expiration (1 an conseillé)</li>
+        <li>Clique <strong>Generate token</strong> en bas</li>
+        <li><strong>Copie</strong> le token affiché (commence par <code>ghp_...</code>) — tu ne le reverras plus</li>
+        <li>Colle-le ci-dessous et clique <strong>Activer</strong></li>
+        <li>Sur ton autre appareil, fais la même chose avec le <strong>même token</strong></li>
+      </ol>
+    </details>
+    <input type="password" class="input" id="syncTokenInput" placeholder="ghp_... (token avec scope gist)" autocomplete="off">
+    <button class="btn-primary" id="syncEnableBtn">Activer la synchronisation</button>
+    <button class="btn-secondary" id="syncPullBtn" style="display:none">↓ Forcer récupération maintenant</button>
+    <button class="btn-secondary" id="syncDisableBtn" style="display:none">Désactiver et oublier le token</button>
 
     <h3 style="font-size:14px;margin:14px 0 6px">Données</h3>
     <button class="btn-secondary" id="enrichBtn">🔄 Recalculer les micros (rétroactif)</button>
