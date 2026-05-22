@@ -1,4 +1,4 @@
-const CACHE = "keto-tracker-v6";
+const CACHE = "keto-tracker-v7";
 const ASSETS = [
   "./",
   "./index.html",

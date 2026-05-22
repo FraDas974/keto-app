@@ -1123,13 +1123,31 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
-// Précharge Ciqual en arrière-plan (utile dès la 1ère recherche)
+// Précharge Ciqual en arrière-plan
 setTimeout(() => loadCiqual(), 500);
 
-// Init sync : si activé, déclenche un pull au démarrage
+// Backup de sécurité : sauvegarde l'état actuel sous une clé séparée à chaque chargement
+// (rotation des 5 derniers backups)
+function snapshotBackup() {
+  try {
+    const now = Date.now();
+    const key = `${KEY}.backup.${now}`;
+    localStorage.setItem(key, localStorage.getItem(KEY) || "");
+    // Garder les 5 plus récents seulement
+    const backups = Object.keys(localStorage)
+      .filter(k => k.startsWith(KEY + ".backup."))
+      .sort()
+      .reverse();
+    backups.slice(5).forEach(k => localStorage.removeItem(k));
+  } catch (e) { console.warn("Backup failed:", e); }
+}
+snapshotBackup();
+
+// Init sync : N'AUTO-PULL PAS au chargement (sécurité après incident).
+// L'utilisateur doit utiliser "↓ Forcer récupération" manuellement.
 if (syncEnabled()) {
   lastPushedSnapshot = JSON.stringify(snapshotForSync());
-  setTimeout(() => runPull({ announce: true }), 800);
+  setSyncStatus("ok", "Activée — utilise ↓ pour récupérer");
 } else {
   setTimeout(() => setSyncStatus("off"), 100);
 }
